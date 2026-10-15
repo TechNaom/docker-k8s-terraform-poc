@@ -1,0 +1,19 @@
+# ConfigMap: non-secret settings, injected as environment variables.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pocapi-config
+  namespace: poc
+data:
+  GREETING: "hello from a ConfigMap"
+---
+# Secret: sensitive settings. Demo value only; real secrets never go in git
+# (use a secret manager, or create them with kubectl / Terraform from a vault).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pocapi-secret
+  namespace: poc
+type: Opaque
+stringData:
+  API_KEY: "demo-not-a-real-key"

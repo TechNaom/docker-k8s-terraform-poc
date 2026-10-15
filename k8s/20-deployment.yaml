@@ -1,0 +1,39 @@
+# Deployment: "keep 3 copies of this container running". Kubernetes keeps
+# reconciling reality toward this: it replaces dead pods and rolls out new versions.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pocapi
+  namespace: poc
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: pocapi }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } # zero-downtime: add one new pod before removing an old one
+  template:
+    metadata:
+      labels: { app: pocapi }
+    spec:
+      containers:
+        - name: pocapi
+          image: pocapi:v1 # loaded into the kind cluster, not pulled from a registry
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: APP_VERSION
+              value: "v1"
+          envFrom:
+            - configMapRef: { name: pocapi-config }
+            - secretRef: { name: pocapi-secret }
+          readinessProbe: # gate traffic until the pod is ready
+            httpGet: { path: /readyz, port: 8000 }
+            periodSeconds: 3
+          livenessProbe: # restart the container if it stops answering
+            httpGet: { path: /healthz, port: 8000 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 128Mi }
