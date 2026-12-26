@@ -24,6 +24,59 @@ flowchart LR
 | **Kubernetes** | How do I keep many copies running, healthy, reachable and up to date? | [k8s/](k8s/) |
 | **Terraform** | How do I create all the infrastructure from code, repeatably, and tear it down? | [terraform/main.tf](terraform/main.tf) |
 
+## How to use this repo
+
+You need a free GitHub account and a browser. Click **Code → Codespaces → Create codespace on main**, wait for the setup to finish, then run these in its terminal.
+
+**Level 1, Docker**
+
+```bash
+docker build -t pocapi:v1 app
+docker run -d --name poc -p 8000:8000 pocapi:v1
+curl http://localhost:8000/
+docker rm -f poc
+```
+
+**Level 2, Kubernetes**
+
+```bash
+kind create cluster --name poc --config kind-config.yaml
+kind load docker-image pocapi:v1 --name poc
+kubectl apply -f k8s/
+kubectl -n poc rollout status deployment/pocapi
+curl http://localhost:8080/                     # run it a few times and watch the pod name
+curl -X POST http://localhost:8080/crash        # then: kubectl -n poc get pods
+kubectl -n poc scale deployment/pocapi --replicas=5
+```
+
+Roll out a new version, then go back:
+
+```bash
+docker build -t pocapi:v2 app
+kind load docker-image pocapi:v2 --name poc
+sed 's/pocapi:v1/pocapi:v2/; s/"v1"/"v2"/' k8s/20-deployment.yaml | kubectl apply -f -
+kubectl -n poc rollout status deployment/pocapi
+kubectl -n poc rollout undo deployment/pocapi
+```
+
+Delete this cluster before Level 3, because both use port 8080:
+
+```bash
+kind delete cluster --name poc
+```
+
+**Level 3, Terraform**
+
+```bash
+cd terraform
+terraform init
+terraform apply        # type yes
+curl http://localhost:8080/
+terraform destroy      # type yes, removes everything
+```
+
+When you finish, stop the Codespace from [github.com/codespaces](https://github.com/codespaces) so it does not use up your free hours.
+
 ## The app
 
 [app/main.py](app/main.py) is a tiny FastAPI service built to make the infrastructure
